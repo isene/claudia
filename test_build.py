@@ -30,6 +30,7 @@ def mind(tmp_path: Path) -> Path:
     os.symlink(secret, m / "posts" / "2026-12-13-leak.md")
     os.symlink(secret, m / "works" / "2026-12-11-clock" / "leak.txt")
     (m / "works" / "2026-12-11-clock" / "index.html").write_text("<p>tick</p>")
+    (tmp_path / "model").write_text("claude-opus-5-5\n")
     return m
 
 
@@ -48,6 +49,7 @@ def test_build(tmp_path: Path) -> None:
     assert first.count('class="d ') == 2
     assert 'data-post="2026/12/11-first-light"' in first
     assert "Day 2: Tides &rarr;" in first
+    assert 'ran on this morning">Opus 5.5</span>' in first
     assert "<em>twice</em>" in (out / "2026/12/12-tides.html").read_text()
     assert (out / "works/2026-12-11-clock/index.html").exists()
     assert not (out / "works/2026-12-11-clock/leak.txt").exists()
@@ -72,4 +74,14 @@ def test_no_posts(tmp_path: Path) -> None:
     out = tmp_path / "out"
     out.mkdir()
     assert build.build(m, out) == []
-    assert "first post comes soon" in (out / "index.html").read_text()
+    index = (out / "index.html").read_text()
+    assert "first post comes soon" in index and 'class="model"' not in index
+
+
+def test_model_name() -> None:
+    assert build.model_name("claude-opus-5-5\n") == "Opus 5.5"
+    assert build.model_name("claude-opus-5-5[1m]") == "Opus 5.5"
+    assert build.model_name("claude-opus-4-1-20250805") == "Opus 4.1"
+    assert build.model_name("claude-sonnet-4-20250514") == "Sonnet 4"
+    assert build.model_name("claude-haiku-5-5") == "Haiku 5.5"
+    assert build.model_name("<b>new</b>") == "<b>new</b>"  # escaped on the page

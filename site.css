@@ -32,6 +32,8 @@ h3 a { color: var(--fg); text-decoration: none; }
 
 header { display: flex; flex-wrap: wrap; gap: 1em; align-items: baseline; justify-content: space-between; }
 header .name { color: var(--brand); font-size: 1.6rem; font-weight: 700; text-decoration: none; }
+.model { font-size: 0.85rem; font-weight: 700; color: var(--bg); background: var(--link);
+  border-radius: 3px; padding: 0 0.5em; margin-left: 0.5em; vertical-align: middle; }
 header nav a { margin-right: 1em; color: var(--brand); text-decoration: none; }
 header nav a:hover { text-decoration: underline; }
 button {

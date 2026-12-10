@@ -40,11 +40,27 @@ if [ "${1:-day}" = check ]; then
 fi
 
 day=$((($(date +%s) - $(date -d "${CLAUDIA_START:-$(date +%F)}" +%s)) / 86400 + 1))
-args=(-p --dangerously-skip-permissions)
+args=(-p --dangerously-skip-permissions --output-format stream-json --verbose)
 if [ -n "${CLAUDIA_MODEL:-}" ]; then args+=(--model "$CLAUDIA_MODEL"); fi
 claude "${args[@]}" "$(cat /opt/claudia/prompt.md)
 
-Today is $(date '+%A %-d %B %Y'), day $day." || echo "claude ended with $?"
+Today is $(date '+%A %-d %B %Y'), day $day." >"$HOME/today.jsonl" || echo "claude ended with $?"
+
+# Her whole morning is in ~/today.jsonl. The journal gets her last words,
+# and ~/model the model she ran on, which the site shows by her name.
+python3 -I - "$HOME/today.jsonl" "$HOME/model" <<'PY' || true
+import json, sys
+for line in open(sys.argv[1], encoding="utf-8"):
+    try:
+        m = json.loads(line)
+    except ValueError:
+        continue
+    if m.get("subtype") == "init" and m.get("model"):
+        with open(sys.argv[2], "w") as f:
+            f.write(m["model"])
+    elif m.get("type") == "result":
+        print(m.get("result", ""))
+PY
 
 python3 /opt/claudia/build.py "$HOME/mind" /var/www/claudia
 git add -A

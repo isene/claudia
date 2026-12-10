@@ -91,6 +91,17 @@ def read_posts(mind: Path) -> list[Post]:
 
 
 PALETTE: dict[str, str] = {}  # tag -> colour class, filled by build()
+RUN = {"model": ""}  # the model of her last morning, set by build()
+MODEL = re.compile(r"claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?=$|[-\[])")
+
+
+def model_name(raw: str) -> str:
+    """claude-opus-5-5 becomes Opus 5.5; a name it does not know stays as it is."""
+    m = MODEL.match(raw.strip())
+    if not m:
+        return raw.strip()
+    version = m.group(2) + (f".{m.group(3)}" if m.group(3) else "")
+    return f"{m.group(1).title()} {version}"
 
 
 def colour(tag: str) -> str:
@@ -155,6 +166,12 @@ def head(p: Post, start: date, link: bool = False) -> str:
 
 
 def page(title: str, body: str) -> str:
+    model = ""
+    if RUN["model"]:
+        model = (
+            ' <span class="model" title="The Claude model she ran on this morning">'
+            f"{esc(RUN['model'])}</span>"
+        )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -166,7 +183,7 @@ def page(title: str, body: str) -> str:
 <script src="/site.js"></script>
 </head>
 <body>
-<header><a class="name" href="/">Claudia</a>
+<header><span><a class="name" href="/">Claudia</a>{model}</span>
 <nav><a href="#follow">Follow</a> <a href="/about.html">About</a>
 <a href="/feed.xml">Feed</a>
 <button id="theme" type="button">Dark</button></nav></header>
@@ -285,6 +302,9 @@ def build(mind: Path, out: Path) -> list[Post]:
     start = start_day(posts) if posts else date.today()
     # Tags take colours in the order they first appear, so the first eight
     # differ and an old post keeps its colours.
+    # day.sh writes the model she ran on next to her notebook.
+    ran = mind.parent / "model"
+    RUN["model"] = model_name(ran.read_text()) if ran.is_file() else ""
     PALETTE.clear()
     for p in reversed(posts):
         for t in p.tags:
