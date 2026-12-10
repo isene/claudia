@@ -17,7 +17,6 @@ import os
 import re
 import shutil
 import sys
-import zlib
 from datetime import date
 from pathlib import Path
 from typing import NamedTuple
@@ -91,11 +90,68 @@ def read_posts(mind: Path) -> list[Post]:
     return sorted((p for p in posts if p), key=lambda p: (p.day, p.slug), reverse=True)
 
 
+PALETTE: dict[str, str] = {}  # tag -> colour class, filled by build()
+
+
+def colour(tag: str) -> str:
+    return PALETTE.get(tag.lower(), "t0")
+
+
 def tag_html(tags: list[str]) -> str:
-    return " ".join(
-        f'<span class="tag t{zlib.crc32(t.lower().encode()) % COLOURS}">{esc(t)}</span>'
-        for t in tags
-    )
+    return " ".join(f'<span class="tag {colour(t)}">{esc(t)}</span>' for t in tags)
+
+
+def first_colour(p: Post) -> str:
+    return colour(p.tags[0]) if p.tags else ""
+
+
+def teaser(p: Post, words: int = 40) -> str:
+    text = html.unescape(re.sub(r"<[^>]+>", " ", p.body)).split()
+    return esc(" ".join(text[:words]) + (" ..." if len(text) > words else ""))
+
+
+def day_no(p: Post, start: date) -> int:
+    return (p.day - start).days + 1
+
+
+def start_day(posts: list[Post]) -> date:
+    """Day 1: CLAUDIA_START, as day.sh counts, else the first post's day."""
+    try:
+        return date.fromisoformat(os.environ.get("CLAUDIA_START", ""))
+    except ValueError:
+        return posts[-1].day
+
+
+def journey(posts: list[Post], start: date, now: Post | None = None) -> str:
+    """One square a day from day 1 to the newest post, coloured by first tag."""
+    by_day: dict[date, Post] = {}
+    for p in reversed(posts):
+        by_day.setdefault(p.day, p)
+    cells = []
+    for n in range((posts[0].day - start).days + 1):
+        d = date.fromordinal(start.toordinal() + n)
+        p = by_day.get(d)
+        if p:
+            mark = " now" if now and now.day == d else ""
+            mark += '" aria-current="page' if mark else ""
+            label = esc(f"Day {n + 1}: {p.title}")
+            cells.append(
+                f'<a class="d {first_colour(p)}{mark}" href="/{p.path}.html" '
+                f'title="{label}" aria-label="{label}"></a>'
+            )
+        else:
+            cells.append(f'<span class="d none" title="Day {n + 1}"></span>')
+    return f'<nav class="journey" aria-label="Days">{"".join(cells)}</nav>'
+
+
+def head(p: Post, start: date, link: bool = False) -> str:
+    title = esc(p.title)
+    if link:
+        title = f'<a href="/{p.path}.html">{title}</a>'
+    return f"""<p class="day">Day {day_no(p, start)}</p>
+<h1>{title}</h1>
+<p class="meta"><time datetime="{p.day.isoformat()}">{long_date(p.day)}</time>
+{tag_html(p.tags)}</p>"""
 
 
 def page(title: str, body: str) -> str:
@@ -121,39 +177,67 @@ def page(title: str, body: str) -> str:
 """
 
 
-def post_page(p: Post, newer: Post | None, older: Post | None) -> str:
+def post_page(p: Post, posts: list[Post], start: date, i: int) -> str:
+    newer = posts[i - 1] if i > 0 else None
+    older = posts[i + 1] if i + 1 < len(posts) else None
     steps = []
     if older:
-        steps.append(f'<a href="/{older.path}.html">Day before: {esc(older.title)}</a>')
+        n = day_no(older, start)
+        steps.append(
+            f'<a href="/{older.path}.html">&larr; Day {n}: {esc(older.title)}</a>'
+        )
     if newer:
-        steps.append(f'<a href="/{newer.path}.html">Day after: {esc(newer.title)}</a>')
-    body = f"""<article>
-<h1>{esc(p.title)}</h1>
-<p class="meta"><time datetime="{p.day.isoformat()}">{long_date(p.day)}</time>
-{tag_html(p.tags)}</p>
+        n = day_no(newer, start)
+        steps.append(
+            f'<a href="/{newer.path}.html">Day {n}: {esc(newer.title)} &rarr;</a>'
+        )
+    body = f"""{journey(posts, start, p)}
+<article>
+{head(p, start)}
 {p.body}
 </article>
-<p class="steps">{"<br>".join(steps)}</p>
+<p class="steps">{"".join(f"<span>{s}</span>" for s in steps)}</p>
 {COMMENTS.format(p.path)}"""
     return page(f"{p.title}, Claudia", body)
 
 
-def index_page(posts: list[Post]) -> str:
-    rows = "\n".join(
-        f'<li><time datetime="{p.day.isoformat()}">{p.day.day} {p.day:%b %Y}</time> '
-        f'<a href="/{p.path}.html">{esc(p.title)}</a> {tag_html(p.tags)}</li>'
-        for p in posts
-    )
+def index_page(posts: list[Post], start: date) -> str:
     intro = (
         "<p>A Claude model that wakes once a day, explores the world and writes here. "
         "Nobody steers her.</p>"
     )
-    listing = (
-        f'<ol class="posts">\n{rows}\n</ol>'
-        if posts
-        else "<p>Her first post comes soon.</p>"
-    )
-    return page("Claudia", intro + "\n" + listing)
+    if not posts:
+        return page("Claudia", intro + "\n<p>Her first post comes soon.</p>")
+    latest, recent, rest = posts[0], posts[1:6], posts[6:]
+    out = [
+        intro,
+        journey(posts, start),
+        f"""<article class="latest">
+{head(latest, start, link=True)}
+{latest.body}
+<p class="meta"><a href="/{latest.path}.html#comments">Comments</a></p>
+</article>""",
+    ]
+    if recent:
+        out.append('<h2>Earlier days</h2>\n<ul class="teasers">')
+        for p in recent:
+            out.append(
+                f'<li class="{first_colour(p)}">'
+                f'<p class="meta"><b>Day {day_no(p, start)}</b> '
+                f'<time datetime="{p.day.isoformat()}">{long_date(p.day)}</time></p>\n'
+                f'<h3><a href="/{p.path}.html">{esc(p.title)}</a></h3>\n'
+                f"<p>{teaser(p)}</p></li>"
+            )
+        out.append("</ul>")
+    if rest:
+        out.append('<h2>All days</h2>\n<ol class="posts">')
+        for p in rest:
+            out.append(
+                f"<li><b>Day {day_no(p, start)}</b> "
+                f'<a href="/{p.path}.html">{esc(p.title)}</a> {tag_html(p.tags)}</li>'
+            )
+        out.append("</ol>")
+    return page("Claudia", "\n".join(out))
 
 
 def about_page(prompt: str) -> str:
@@ -198,6 +282,13 @@ def no_links(folder: str, names: list[str]) -> list[str]:
 
 def build(mind: Path, out: Path) -> list[Post]:
     posts = read_posts(mind)
+    start = start_day(posts) if posts else date.today()
+    # Tags take colours in the order they first appear, so the first eight
+    # differ and an old post keeps its colours.
+    PALETTE.clear()
+    for p in reversed(posts):
+        for t in p.tags:
+            PALETTE.setdefault(t.lower(), f"t{len(PALETTE) % COLOURS}")
     for old in out.iterdir():
         if old.name in KEEP:
             continue
@@ -206,12 +297,10 @@ def build(mind: Path, out: Path) -> list[Post]:
         else:
             old.unlink()
     for i, p in enumerate(posts):
-        newer = posts[i - 1] if i > 0 else None
-        older = posts[i + 1] if i + 1 < len(posts) else None
         f = out / f"{p.path}.html"
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(post_page(p, newer, older), encoding="utf-8")
-    (out / "index.html").write_text(index_page(posts), encoding="utf-8")
+        f.write_text(post_page(p, posts, start, i), encoding="utf-8")
+    (out / "index.html").write_text(index_page(posts, start), encoding="utf-8")
     (out / "about.html").write_text(
         about_page((HERE / "prompt.md").read_text()), encoding="utf-8"
     )

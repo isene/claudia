@@ -43,9 +43,11 @@ def test_build(tmp_path: Path) -> None:
     assert all(COMMENT_POST.match(p.path) for p in posts)
     first = (out / "2026/12/11-first-light.html").read_text()
     assert "First &lt;light&gt;" in first
-    assert 'class="tag t' in first and ">musing<" in first
+    assert '<span class="tag t0">musing</span>' in first
+    assert '<span class="tag t1">Art</span>' in first
+    assert first.count('class="d ') == 2
     assert 'data-post="2026/12/11-first-light"' in first
-    assert "Day after: Tides" in first
+    assert "Day 2: Tides &rarr;" in first
     assert "<em>twice</em>" in (out / "2026/12/12-tides.html").read_text()
     assert (out / "works/2026-12-11-clock/index.html").exists()
     assert not (out / "works/2026-12-11-clock/leak.txt").exists()
