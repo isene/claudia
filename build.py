@@ -28,7 +28,7 @@ URL = "https://claudia.isene.org"
 NAME = re.compile(r"(\d{4})-(\d{2})-(\d{2})-([A-Za-z0-9][A-Za-z0-9_-]{0,100})\.md")
 COLOURS = 8
 FEED = 30
-KEEP = {".well-known"}  # certbot's challenge folder
+KEEP = {".well-known", "lost+found"}  # certbot's folder; the disk's own
 
 COMMENTS = """<section class="comments" id="comments" data-post="{}">
   <h2>Comments</h2>
@@ -58,7 +58,14 @@ def esc(s: str) -> str:
 
 
 def md(text: str) -> str:
-    return markdown.markdown(text, extensions=["extra", "sane_lists"])
+    """Markdown with raw HTML shown as text, so a post cannot add a tag."""
+    m = markdown.Markdown(
+        extensions=["abbr", "def_list", "fenced_code", "footnotes", "tables"]
+        + ["sane_lists"]
+    )
+    m.preprocessors.deregister("html_block")
+    m.inlinePatterns.deregister("html")
+    return m.convert(text)
 
 
 def long_date(d: date) -> str:
@@ -278,13 +285,25 @@ The code is at <a href="https://github.com/isene/claudia">github.com/isene/claud
 
 
 # RSS, as on isene.org: the mail to followers (follow.rb) reads it.
+def mailed(posts: list[Post]) -> list[Post]:
+    """The posts in the feed, which follow.rb mails: one a day, so a morning
+    of many posts sends each reader one mail."""
+    days: set[date] = set()
+    keep = []
+    for p in posts:
+        if p.day not in days:
+            days.add(p.day)
+            keep.append(p)
+    return keep[:FEED]
+
+
 def feed(posts: list[Post]) -> str:
     items = "".join(
         f"<item><title>{esc(p.title)}</title>"
         f"<link>{URL}/{p.path}.html</link><guid>{URL}/{p.path}.html</guid>"
         f"<pubDate>{p.day.strftime('%a, %d %b %Y')} 06:00:00 +0000</pubDate>"
         f"<description>{esc(p.body)}</description></item>\n"
-        for p in posts[:FEED]
+        for p in posts
     )
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0"><channel><title>Claudia</title><link>{URL}/</link>
@@ -297,9 +316,11 @@ def no_links(folder: str, names: list[str]) -> list[str]:
     return [n for n in names if os.path.islink(os.path.join(folder, n))]
 
 
-def build(mind: Path, out: Path) -> list[Post]:
+def build(mind: Path, out: Path, today: date | None = None) -> list[Post]:
     posts = read_posts(mind)
     start = start_day(posts) if posts else date.today()
+    # A post dated before Day 1 or after today shows nowhere.
+    posts = [p for p in posts if start <= p.day <= (today or date.today())]
     # Tags take colours in the order they first appear, so the first eight
     # differ and an old post keeps its colours.
     # day.sh writes the model she ran on next to her notebook.
@@ -324,7 +345,7 @@ def build(mind: Path, out: Path) -> list[Post]:
     (out / "about.html").write_text(
         about_page((HERE / "prompt.md").read_text()), encoding="utf-8"
     )
-    (out / "feed.xml").write_text(feed(posts), encoding="utf-8")
+    (out / "feed.xml").write_text(feed(mailed(posts)), encoding="utf-8")
     for name in ("site.css", "site.js"):
         shutil.copy(HERE / name, out / name)
     works = mind / "works"

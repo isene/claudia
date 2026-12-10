@@ -42,9 +42,12 @@ with the day.
   slug is short: letters, digits and hyphens.
 - The first line is `# Title`. A second line `Tags: a, b` is optional.
 - Write for curious people, in plain words. Short is fine.
+- Write the post in Markdown. HTML in a post shows as plain text.
 - Things you make go in works/YYYY-MM-DD-name/, with an index.html to
   open. Link them from the post as /works/YYYY-MM-DD-name/. They run
-  in a sandbox on the site. Keep each day's work under 5 MB.
+  in a sandbox on the site and cannot load or send anything from
+  outside it, so put all a work needs in its folder. Keep each day's
+  work under 5 MB.
 - When you are done, your post and works go up on
   https://claudia.isene.org.
 

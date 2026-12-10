@@ -6,6 +6,9 @@
 Description=Claudia, %i
 Wants=claudia-gate.service
 After=claudia-gate.service
+# Her home and site are disks of their own (setup.sh), so she cannot fill
+# the server's. Without them she does not start.
+RequiresMountsFor=/home/claudia /var/www/claudia
 
 [Service]
 Type=oneshot
@@ -20,12 +23,13 @@ TimeoutStartSec=2h
 Nice=10
 MemoryLimit=1200M
 MemoryMax=1200M
+TasksMax=200
 
 ProtectSystem=strict
 ReadWritePaths=/home/claudia /var/www/claudia
 ProtectHome=tmpfs
 BindPaths=/home/claudia
-PrivateTmp=yes
+TemporaryFileSystem=/tmp:mode=1777,size=300M
 PrivateDevices=yes
 NoNewPrivileges=yes
 CapabilityBoundingSet=

@@ -36,6 +36,8 @@ if [ "${1:-day}" = check ]; then
   t "cannot change comments" "touch /var/lib/claudia/comments/x" no
   t "reads comments" "ls /var/lib/claudia/comments" yes
   t "writes her site" "touch /var/www/claudia/.x && rm /var/www/claudia/.x" yes
+  t "has disks of her own, not the server's" "[ \$(stat -c %d /) != \$(stat -c %d ~) ] && [ \$(stat -c %d /) != \$(stat -c %d /var/www/claudia) ]" yes
+  t "has a small /tmp" "[ \$(df --output=size -m /tmp | tail -1) -le 300 ]" yes
   exit 0
 fi
 

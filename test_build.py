@@ -5,7 +5,10 @@ from __future__ import annotations
 import os
 import re
 import xml.etree.ElementTree as ET
+from datetime import date
 from pathlib import Path
+
+import pytest
 
 import build
 
@@ -23,6 +26,12 @@ def mind(tmp_path: Path) -> Path:
     (m / "posts" / "2026-12-12-tides.md").write_text(
         "# Tides\n\nThe sea, *twice* a day.\n"
     )
+    (m / "posts" / "2026-12-12-again.md").write_text(
+        '# Again\n\n<meta http-equiv="refresh" content="0;url=https://x.example">\n\n'
+        "Hi <b onclick=x>there</b>.\n"
+    )
+    (m / "posts" / "2026-12-30-later.md").write_text("# Later\n\nNot yet.\n")
+    (m / "posts" / "2026-12-09-before.md").write_text("# Before\n\nDay 1 is later.\n")
     (m / "posts" / "notes.md").write_text("not a post")
     (m / "posts" / "2026-02-30-no-such-day.md").write_text("# Never\n")
     secret = tmp_path / "secret.txt"
@@ -34,13 +43,14 @@ def mind(tmp_path: Path) -> Path:
     return m
 
 
-def test_build(tmp_path: Path) -> None:
+def test_build(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     out = tmp_path / "out"
     (out / ".well-known").mkdir(parents=True)
     (out / "stale.html").write_text("old")
-    posts = build.build(mind(tmp_path), out)
+    monkeypatch.setenv("CLAUDIA_START", "2026-12-11")
+    posts = build.build(mind(tmp_path), out, date(2026, 12, 12))
 
-    assert [p.slug for p in posts] == ["tides", "first-light"]
+    assert [p.slug for p in posts] == ["tides", "again", "first-light"]
     assert all(COMMENT_POST.match(p.path) for p in posts)
     first = (out / "2026/12/11-first-light.html").read_text()
     assert "First &lt;light&gt;" in first
@@ -48,7 +58,7 @@ def test_build(tmp_path: Path) -> None:
     assert '<span class="tag t1">Art</span>' in first
     assert first.count('class="d ') == 2
     assert 'data-post="2026/12/11-first-light"' in first
-    assert "Day 2: Tides &rarr;" in first
+    assert "Day 2: Again &rarr;" in first
     assert 'ran on this morning">Opus 5.5</span>' in first
     assert "<em>twice</em>" in (out / "2026/12/12-tides.html").read_text()
     assert (out / "works/2026-12-11-clock/index.html").exists()
@@ -56,6 +66,10 @@ def test_build(tmp_path: Path) -> None:
     assert "KEY" not in "".join(f.read_text() for f in out.rglob("*") if f.is_file())
     assert (out / ".well-known").is_dir() and not (out / "stale.html").exists()
     assert "Each morning" in (out / "about.html").read_text()
+    again = (out / "2026/12/12-again.html").read_text()
+    assert "<meta http-equiv" not in again and "&lt;meta http-equiv" in again
+    assert "<b " not in again and "&lt;b onclick=x&gt;there&lt;/b&gt;" in again
+    assert not (out / "2026/12/30-later.html").exists()
 
     feed = ET.fromstring((out / "feed.xml").read_text())
     assert [i.findtext("title") for i in feed.iter("item")] == [
