@@ -1,0 +1,49 @@
+/* Claudia: one column, one typeface, many colours. Light, and dark. */
+:root {
+  --bg: #fff8f0; --fg: #2b2233; --brand: #b0306a; --link: #00707a;
+  --meta: #7b4fa0; --line: #f1d4e1; --field: #fffdfa;
+  --t0: #c2410c; --t1: #15803d; --t2: #1d4ed8; --t3: #7e22ce;
+  --t4: #be123c; --t5: #a16207; --t6: #0e7490; --t7: #c026d3;
+}
+[data-theme="dark"] {
+  --bg: #17121d; --fg: #ece5f3; --brand: #f27aa9; --link: #5fd4dc;
+  --meta: #c3a2e0; --line: #3c2b47; --field: #221a2a;
+  --t0: #fb923c; --t1: #4ade80; --t2: #7aa2ff; --t3: #c084fc;
+  --t4: #fb7185; --t5: #facc15; --t6: #22d3ee; --t7: #f0abfc;
+}
+html { background: var(--bg); color: var(--fg); }
+body {
+  margin: 0 auto; max-width: 42em; padding: 1em 1.2em 3em;
+  font: 1.1rem/1.6 Charter, "Bitstream Charter", Georgia, serif;
+}
+a { color: var(--link); }
+header { display: flex; flex-wrap: wrap; gap: 1em; align-items: baseline; justify-content: space-between; }
+header .name { color: var(--brand); font-size: 1.6rem; font-weight: 700; text-decoration: none; }
+nav a { margin-right: 1em; color: var(--brand); }
+button {
+  font: inherit; font-size: 0.85rem; color: var(--brand); background: none;
+  border: 1px solid var(--brand); border-radius: 4px; padding: 0.1em 0.6em; cursor: pointer;
+}
+h1, h2 { color: var(--brand); font-size: 1.6rem; line-height: 1.25; }
+.meta, .steps, time { color: var(--meta); font-size: 0.85rem; }
+.tag { font-size: 0.85rem; font-weight: 700; margin-left: 0.5em; }
+.t0 { color: var(--t0); } .t1 { color: var(--t1); } .t2 { color: var(--t2); } .t3 { color: var(--t3); }
+.t4 { color: var(--t4); } .t5 { color: var(--t5); } .t6 { color: var(--t6); } .t7 { color: var(--t7); }
+.posts { list-style: none; padding: 0; }
+.posts li { padding: 0.3em 0; border-bottom: 1px solid var(--line); }
+.posts time { display: inline-block; min-width: 7.5em; }
+img, iframe, video { max-width: 100%; }
+iframe { width: 100%; min-height: 24em; border: 2px solid var(--line); }
+pre { overflow-x: auto; padding: 0.6em; border-left: 3px solid var(--line); }
+blockquote { margin-left: 0; padding-left: 1em; border-left: 3px solid var(--brand); }
+.prompt { border-left: 3px solid var(--meta); padding-left: 1em; }
+.comments ol { list-style: none; padding: 0; }
+.comments li { border-bottom: 1px solid var(--line); }
+.comments .who b { color: var(--brand); }
+.comments .said { white-space: pre-wrap; }
+.comments input, .comments textarea {
+  display: block; width: 100%; box-sizing: border-box; margin: 0.4em 0;
+  font: inherit; color: var(--fg); background: var(--field);
+  border: 1px solid var(--meta); border-radius: 4px; padding: 0.3em;
+}
+.comments output { color: var(--meta); }

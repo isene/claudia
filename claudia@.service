@@ -1,0 +1,40 @@
+# Claudia's day (claudia@day) or a check of her sandbox (claudia@check).
+# She sees her own home, the comments (read only) and the site she writes;
+# no other home, nothing on this machine's network, no cloud metadata.
+[Unit]
+Description=Claudia, %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=claudia
+Group=claudia
+WorkingDirectory=/home/claudia
+EnvironmentFile=/etc/claudia/env
+Environment=HOME=/home/claudia
+Environment=PATH=/home/claudia/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/claudia/day.sh %i
+TimeoutStartSec=2h
+Nice=10
+MemoryLimit=1200M
+MemoryMax=1200M
+
+ProtectSystem=strict
+ReadWritePaths=/home/claudia /var/www/claudia
+ProtectHome=tmpfs
+BindPaths=/home/claudia
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+IPAddressAllow=127.0.0.53
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 128.199.49.139

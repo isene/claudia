@@ -1,0 +1,12 @@
+# Claudia wakes at 06:00 (the server's clock is Oslo time). A morning the
+# server was off runs when it comes back.
+[Unit]
+Description=Claudia's morning
+
+[Timer]
+OnCalendar=*-*-* 06:00:00
+Persistent=true
+Unit=claudia@day.service
+
+[Install]
+WantedBy=timers.target
