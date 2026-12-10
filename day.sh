@@ -34,15 +34,12 @@ claude "${args[@]}" "$(cat /opt/claudia/prompt.md)
 
 Today is $(date '+%A %-d %B %Y'), day $day." || echo "claude ended with $?"
 
-# A key in a post or a work stops the day before anything goes up.
-for key in "${ANTHROPIC_API_KEY:-}" "${CLAUDE_CODE_OAUTH_TOKEN:-}"; do
-  if [ -n "$key" ] && grep -rqF -- "$key" posts works 2>/dev/null; then
-    echo "A key is in posts or works: nothing published, nothing saved." >&2
-    exit 1
-  fi
-done
+# The token in a post or a work stops the day before anything goes up.
+if grep -rqF -- "$CLAUDE_CODE_OAUTH_TOKEN" posts works 2>/dev/null; then
+  echo "The token is in posts or works: nothing published, nothing saved." >&2
+  exit 1
+fi
 
-env -u ANTHROPIC_API_KEY -u CLAUDE_CODE_OAUTH_TOKEN \
-  python3 /opt/claudia/build.py "$HOME/mind" /var/www/claudia
+env -u CLAUDE_CODE_OAUTH_TOKEN python3 /opt/claudia/build.py "$HOME/mind" /var/www/claudia
 git add -A
 git commit -qm "Day $day" || true

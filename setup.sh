@@ -38,13 +38,12 @@ if [ ! -d /home/claudia/mind/.git ]; then
     git config user.email claudia@claudia.isene.com && git add -A && git commit -qm "The first page"'
 fi
 
-echo "6. The key, kept by root and handed to her run by systemd."
+echo "6. Your long-lived token (claude setup-token), kept by root and handed to her run by systemd."
 if [ ! -f /etc/claudia/env ]; then
   install -d -m 700 /etc/claudia
-  read -rsp "Anthropic API key (sk-ant-api...) or setup-token (sk-ant-oat...): " key
+  read -rsp "Token from claude setup-token (sk-ant-oat...): " key
   echo
-  case $key in sk-ant-oat*) var=CLAUDE_CODE_OAUTH_TOKEN ;; *) var=ANTHROPIC_API_KEY ;; esac
-  (umask 077 && printf '%s=%s\nCLAUDIA_START=%s\n' "$var" "$key" "$(date -d tomorrow +%F)" >/etc/claudia/env)
+  (umask 077 && printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\nCLAUDIA_START=%s\n' "$key" "$(date -d tomorrow +%F)" >/etc/claudia/env)
 fi
 
 echo "7. The site, once $SITE points here."
