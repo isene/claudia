@@ -56,13 +56,13 @@ def test_build(tmp_path: Path) -> None:
     assert "Each morning" in (out / "about.html").read_text()
 
     feed = ET.fromstring((out / "feed.xml").read_text())
-    ns = {"a": "http://www.w3.org/2005/Atom"}
-    assert [
-        e.findtext("a:title", namespaces=ns) for e in feed.findall("a:entry", ns)
-    ] == [
+    assert [i.findtext("title") for i in feed.iter("item")] == [
         "Tides",
         "First <light>",
     ]
+    first_item = next(feed.iter("item"))
+    assert first_item.findtext("pubDate") == "Sat, 12 Dec 2026 06:00:00 +0000"
+    assert 'class="follow" action="/follow.rb"' in first
 
 
 def test_no_posts(tmp_path: Path) -> None:

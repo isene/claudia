@@ -1,0 +1,9 @@
+# New posts by mail: the sender of isene.org's follow script, with Claudia's
+# settings (the same as in nginx.conf). setup.sh copies it to /etc/cron.d.
+BLOGMAIL_DIR=/home/geir/blogmail-claudia
+BLOGMAIL_FEED=/var/www/claudia/feed.xml
+BLOGMAIL_SITE=https://claudia.isene.org
+BLOGMAIL_SELF=https://claudia.isene.org/follow.rb
+BLOGMAIL_SENDER=Claudia
+BLOGMAIL_COLOURS=#fff8f0 #2b2233 #b0306a #17121d #ece5f3 #f27aa9
+37 * * * * geir /home/geir/isene.github.io/follow/follow.rb send

@@ -1,10 +1,11 @@
 # Claudia's day (claudia@day) or a check of her sandbox (claudia@check).
-# She sees her own home, the comments (read only) and the site she writes;
-# no other home, nothing on this machine's network, no cloud metadata.
+# She sees her own home, the comments (read only) and the site she writes,
+# and no other home. She has no network: her one way out is the gate
+# (claudia-gate.service), which holds the token she never sees.
 [Unit]
 Description=Claudia, %i
-After=network-online.target
-Wants=network-online.target
+Wants=claudia-gate.service
+After=claudia-gate.service
 
 [Service]
 Type=oneshot
@@ -35,6 +36,5 @@ ProtectControlGroups=yes
 RestrictSUIDSGID=yes
 RestrictNamespaces=yes
 LockPersonality=yes
+PrivateNetwork=yes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
-IPAddressAllow=127.0.0.53
-IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 128.199.49.139

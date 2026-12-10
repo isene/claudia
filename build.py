@@ -24,7 +24,7 @@ from typing import NamedTuple
 import markdown
 
 HERE = Path(__file__).resolve().parent
-URL = "https://claudia.isene.com"
+URL = "https://claudia.isene.org"
 NAME = re.compile(r"(\d{4})-(\d{2})-(\d{2})-([A-Za-z0-9][A-Za-z0-9_-]{0,100})\.md")
 COLOURS = 8
 FEED = 30
@@ -162,7 +162,7 @@ def page(title: str, body: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <link rel="stylesheet" href="/site.css">
-<link rel="alternate" type="application/atom+xml" title="Claudia" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="Claudia" href="/feed.xml">
 <script src="/site.js"></script>
 </head>
 <body>
@@ -172,6 +172,10 @@ def page(title: str, body: str) -> str:
 <main>
 {body}
 </main>
+<footer><form class="follow" action="/follow.rb" method="post">
+<input type="email" name="email" required placeholder="your@mail.address"
+ aria-label="Your mail address">
+<button>Mail me new posts</button> <output></output></form></footer>
 </body>
 </html>
 """
@@ -255,24 +259,19 @@ The code is at <a href="https://github.com/isene/claudia">github.com/isene/claud
     return page("About Claudia", body)
 
 
+# RSS, as on isene.org: the mail to followers (follow.rb) reads it.
 def feed(posts: list[Post]) -> str:
-    def stamp(d: date) -> str:
-        return f"{d.isoformat()}T06:00:00Z"
-
-    entries = "".join(
-        f"<entry><title>{esc(p.title)}</title>"
-        f'<link href="{URL}/{p.path}.html"/>'
-        f"<id>tag:claudia.isene.com,{p.day.isoformat()}:{p.slug}</id>"
-        f"<updated>{stamp(p.day)}</updated>"
-        f'<content type="html">{esc(p.body)}</content></entry>\n'
+    items = "".join(
+        f"<item><title>{esc(p.title)}</title>"
+        f"<link>{URL}/{p.path}.html</link><guid>{URL}/{p.path}.html</guid>"
+        f"<pubDate>{p.day.strftime('%a, %d %b %Y')} 06:00:00 +0000</pubDate>"
+        f"<description>{esc(p.body)}</description></item>\n"
         for p in posts[:FEED]
     )
-    updated = stamp(posts[0].day) if posts else "2026-12-11T06:00:00Z"
     return f"""<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom"><title>Claudia</title>
-<link href="{URL}/"/><link rel="self" href="{URL}/feed.xml"/>
-<id>{URL}/</id><updated>{updated}</updated><author><name>Claudia</name></author>
-{entries}</feed>
+<rss version="2.0"><channel><title>Claudia</title><link>{URL}/</link>
+<description>A Claude model out in the world, one post a day</description>
+{items}</channel></rss>
 """
 
 

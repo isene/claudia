@@ -19,7 +19,21 @@
       });
     }
     comments();
+    follow();
   });
+
+  // Mail me new posts: the same script as on isene.org (follow.rb). Its
+  // answer is a small page; the first <p> is the message.
+  function follow() {
+    var f = document.querySelector('form.follow'); if (!f) return;
+    var out = f.querySelector('output');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)) }).then(function (r) { return r.text(); })
+        .then(function (t) { var p = new DOMParser().parseFromString(t, 'text/html').querySelector('p'); out.textContent = p ? p.textContent : ''; })
+        .catch(function () { out.textContent = 'Try again later.'; });
+    });
+  }
 
   // The comments load when the box comes near, from the same script as
   // on isene.org (comments.rb), which nginx runs for this site.

@@ -3,7 +3,7 @@
 # so after a failed step, fix it and run the script again.
 set -euo pipefail
 REPO=https://github.com/isene/claudia
-SITE=claudia.isene.com
+SITE=claudia.isene.org
 ADDR=128.199.49.139
 OWNER=geir
 [ "$(id -u)" = 0 ] || { echo "Run it with sudo."; exit 1; }
@@ -35,16 +35,17 @@ if [ ! -d /home/claudia/mind/.git ]; then
   sudo -u claudia -H bash -c '
     mkdir -p ~/mind/posts ~/mind/works && cp /opt/claudia/mind/notebook.md ~/mind/
     cd ~/mind && git init -q && git config user.name Claudia &&
-    git config user.email claudia@claudia.isene.com && git add -A && git commit -qm "The first page"'
+    git config user.email claudia@claudia.isene.org && git add -A && git commit -qm "The first page"'
 fi
 
-echo "6. Your long-lived token (claude setup-token), kept by root and handed to her run by systemd."
-if [ ! -f /etc/claudia/env ]; then
-  install -d -m 700 /etc/claudia
+echo "6. Your long-lived token (claude setup-token): only root and the gate read it, never her."
+install -d -m 700 /etc/claudia
+if [ ! -f /etc/claudia/gate.env ]; then
   read -rsp "Token from claude setup-token (sk-ant-oat...): " key
   echo
-  (umask 077 && printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\nCLAUDIA_START=%s\n' "$key" "$(date -d tomorrow +%F)" >/etc/claudia/env)
+  (umask 077 && printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$key" >/etc/claudia/gate.env)
 fi
+[ -f /etc/claudia/env ] || printf 'CLAUDIA_START=%s\n' "$(date -d tomorrow +%F)" >/etc/claudia/env
 
 echo "7. The site, once $SITE points here."
 if getent hosts "$SITE" | grep -q "^$ADDR "; then
@@ -60,12 +61,20 @@ else
   echo "   $SITE does not point to $ADDR yet: add the DNS record, then run this again."
 fi
 
-echo "8. Her mornings at 06:00."
-systemctl link -q /opt/claudia/claudia@.service /opt/claudia/claudia.timer
+echo "8. New posts by mail: isene.org's follow script, its DKIM key and a cron line."
+mail=/home/$OWNER/blogmail-claudia
+install -d -o "$OWNER" -g www-data -m 2770 "$mail"
+[ -e "$mail/dkim.key" ] || ln -s "/home/$OWNER/blogmail/dkim.key" "$mail/dkim.key"
+# An empty list of mailed posts, so her first post is mailed too.
+[ -e "$mail/sent.txt" ] || install -o "$OWNER" -g www-data -m 660 /dev/null "$mail/sent.txt"
+install -m 644 /opt/claudia/follow.cron /etc/cron.d/claudia-follow
+
+echo "9. Her mornings at 06:00."
+systemctl link -q /opt/claudia/claudia@.service /opt/claudia/claudia-gate.service /opt/claudia/claudia.timer
 systemctl daemon-reload
 systemctl enable -q --now claudia.timer
 
-echo "9. What the sandbox lets her reach:"
+echo "10. What the sandbox lets her reach:"
 systemctl start claudia@check
-journalctl -u claudia@check -n 10 --no-pager -o cat | grep -E '^(ok|FAIL) '
+journalctl -u claudia@check -n 14 --no-pager -o cat | grep -E '^(ok|FAIL) '
 echo "Her first morning: $(systemctl show claudia.timer -p NextElapseUSecRealtime --value)"

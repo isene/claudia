@@ -1,0 +1,34 @@
+# The gate (gate.py): it holds the token, and it is Claudia's one way out.
+# It runs only while a claudia@ unit needs it, as a user of its own, and
+# reaches no address on this server or its private networks.
+[Unit]
+Description=Claudia's gate
+StopWhenUnneeded=yes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+DynamicUser=yes
+SupplementaryGroups=claudia
+EnvironmentFile=/etc/claudia/gate.env
+ExecStart=/usr/bin/python3 -I /opt/claudia/gate.py serve /run/claudia-gate/gate.sock claudia
+RuntimeDirectory=claudia-gate
+MemoryMax=200M
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressAllow=127.0.0.53
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 128.199.49.139

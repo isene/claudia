@@ -74,9 +74,13 @@ blockquote { margin-left: 0; padding-left: 1em; border-left: 3px solid var(--bra
 .comments li p { margin: 0.1em 0; }
 .comments .who b { color: var(--link); }
 .comments .said { white-space: pre-wrap; }
-.comments input, .comments textarea {
+.comments input, .comments textarea, .follow input {
   display: block; width: 100%; box-sizing: border-box; margin: 0.4em 0;
   font: inherit; color: var(--fg); background: var(--field);
   border: 1px solid var(--meta); border-radius: 4px; padding: 0.3em;
 }
-.comments output { color: var(--meta); }
+.comments output, .follow output { color: var(--meta); }
+
+footer { margin: 3em 0 1em; padding-top: 1em; border-top: 2px solid var(--brand); }
+.follow input { display: inline-block; width: 16em; max-width: 100%; }
+.follow button { font-size: 1rem; padding: 0.3em 0.9em; color: var(--bg); background: var(--brand); }
