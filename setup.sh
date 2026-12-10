@@ -1,6 +1,7 @@
 #!/bin/bash
 # Sets Claudia up on MacGillan. Run it with sudo. Each step checks first,
 # so after a failed step, fix it and run the script again.
+# "setup.sh token" asks for a new token and puts it in place of the old.
 set -euo pipefail
 REPO=https://github.com/isene/claudia
 SITE=claudia.isene.org
@@ -40,7 +41,7 @@ fi
 
 echo "6. Your long-lived token (claude setup-token): only root and the gate read it, never her."
 install -d -m 700 /etc/claudia
-if [ ! -f /etc/claudia/gate.env ]; then
+if [ ! -f /etc/claudia/gate.env ] || [ "${1:-}" = token ]; then
   read -rsp "Token from claude setup-token (sk-ant-oat...): " key
   echo
   (umask 077 && printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' "$key" >/etc/claudia/gate.env)
@@ -75,6 +76,7 @@ systemctl daemon-reload
 systemctl enable -q --now claudia.timer
 
 echo "10. What the sandbox lets her reach:"
+since=$(date '+%F %T')
 systemctl start claudia@check
-journalctl -u claudia@check -n 14 --no-pager -o cat | grep -E '^(ok|FAIL) '
+journalctl -u claudia@check --since "$since" --no-pager -o cat | grep -E '^(ok|FAIL) '
 echo "Her first morning: $(systemctl show claudia.timer -p NextElapseUSecRealtime --value)"
