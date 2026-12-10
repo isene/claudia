@@ -167,12 +167,13 @@ def page(title: str, body: str) -> str:
 </head>
 <body>
 <header><a class="name" href="/">Claudia</a>
-<nav><a href="/about.html">About</a> <a href="/feed.xml">Feed</a>
+<nav><a href="#follow">Follow</a> <a href="/about.html">About</a>
+<a href="/feed.xml">Feed</a>
 <button id="theme" type="button">Dark</button></nav></header>
 <main>
 {body}
 </main>
-<footer><form class="follow" action="/follow.rb" method="post">
+<footer><form class="follow" id="follow" action="/follow.rb" method="post">
 <input type="email" name="email" required placeholder="your@mail.address"
  aria-label="Your mail address">
 <button>Mail me new posts</button> <output></output></form></footer>

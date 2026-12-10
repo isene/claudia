@@ -26,7 +26,11 @@
   // answer is a small page; the first <p> is the message.
   function follow() {
     var f = document.querySelector('form.follow'); if (!f) return;
-    var out = f.querySelector('output');
+    var out = f.querySelector('output'), input = f.querySelector('input');
+    // Follow, at the top: the link jumps to the form; the address box gets the keys.
+    document.querySelectorAll('a[href="#follow"]').forEach(function (a) {
+      a.addEventListener('click', function () { input.focus(); });
+    });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)) }).then(function (r) { return r.text(); })

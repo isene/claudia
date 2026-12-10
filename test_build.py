@@ -62,7 +62,8 @@ def test_build(tmp_path: Path) -> None:
     ]
     first_item = next(feed.iter("item"))
     assert first_item.findtext("pubDate") == "Sat, 12 Dec 2026 06:00:00 +0000"
-    assert 'class="follow" action="/follow.rb"' in first
+    assert 'class="follow" id="follow" action="/follow.rb"' in first
+    assert '<a href="#follow">Follow</a>' in first
 
 
 def test_no_posts(tmp_path: Path) -> None:
