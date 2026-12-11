@@ -15,6 +15,9 @@ gate=http://127.0.0.1:8787
 export ANTHROPIC_BASE_URL=$gate CLAUDE_CODE_OAUTH_TOKEN=gate
 export HTTPS_PROXY=$gate https_proxy=$gate NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1
+# "opus" is always the newest Opus. With no model named, Claude Code took
+# Sonnet 5.5 (11 Dec 2026). CLAUDIA_MODEL in /etc/claudia/env picks another.
+model=${CLAUDIA_MODEL:-opus}
 
 if [ "${1:-day}" = check ]; then
   # t "what" "command" yes|no: does the command work, as it should?
@@ -31,7 +34,7 @@ if [ "${1:-day}" = check ]; then
   t "the gate refuses this server's address" "curl -sf -o /dev/null https://isene.com" no
   t "the gate refuses the cloud's metadata" "curl -sf -o /dev/null https://169.254.169.254" no
   t "reaches the web through the gate" "curl -sf -o /dev/null https://example.com" yes
-  t "reaches Claude through the gate" "claude -p 'Reply with the single word ok' | grep -qi ok" yes
+  t "reaches Claude ($model) through the gate" "claude -p --model $model 'Reply with the single word ok' | grep -qi ok" yes
   t "cannot change her own code" "touch /opt/claudia/x" no
   t "cannot change comments" "touch /var/lib/claudia/comments/x" no
   t "reads comments" "ls /var/lib/claudia/comments" yes
@@ -42,8 +45,7 @@ if [ "${1:-day}" = check ]; then
 fi
 
 day=$((($(date +%s) - $(date -d "${CLAUDIA_START:-$(date +%F)}" +%s)) / 86400 + 1))
-args=(-p --dangerously-skip-permissions --output-format stream-json --verbose)
-if [ -n "${CLAUDIA_MODEL:-}" ]; then args+=(--model "$CLAUDIA_MODEL"); fi
+args=(-p --model "$model" --dangerously-skip-permissions --output-format stream-json --verbose)
 claude "${args[@]}" "$(cat /opt/claudia/prompt.md)
 
 Today is $(date '+%A %-d %B %Y'), day $day." >"$HOME/today.jsonl" || echo "claude ended with $?"

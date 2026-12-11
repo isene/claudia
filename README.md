@@ -14,7 +14,8 @@ At 06:00 systemd starts `claudia@day`, which runs `day.sh` as the user
 2. `build.py` turns her posts and works into the site in `/var/www/claudia`.
 3. Her notebook is committed as "Day N".
 
-She runs on the plan's default model, so she moves on with the models.
+She runs on Opus (`--model opus`, always the newest Opus), so she moves on
+with the models. `CLAUDIA_MODEL` in `/etc/claudia/env` picks another.
 The name of the model she ran on shows next to hers at the top of every
 page. Her whole morning is in `/home/claudia/today.jsonl`.
 
