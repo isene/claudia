@@ -6,6 +6,11 @@
   var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
 
+  // One line per view for blogstats, with isene.org's counter (px.rb):
+  // no cookie, and no IP address kept.
+  if (navigator.doNotTrack !== '1') new Image().src = '/px.rb?p=' + encodeURIComponent(location.pathname) +
+    '&r=' + encodeURIComponent(document.referrer);
+
   document.addEventListener('DOMContentLoaded', function () {
     var b = document.getElementById('theme');
     function label() { b.textContent = root.getAttribute('data-theme') === 'dark' ? 'Light' : 'Dark'; }

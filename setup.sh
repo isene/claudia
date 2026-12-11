@@ -95,6 +95,10 @@ install -d -o "$OWNER" -g www-data -m 2770 "$mail"
 # An empty list of mailed posts, so her first post is mailed too.
 [ -e "$mail/sent.txt" ] || install -o "$OWNER" -g www-data -m 660 /dev/null "$mail/sent.txt"
 install -m 644 /opt/claudia/follow.cron /etc/cron.d/claudia-follow
+# Page views, read by `blogstats --claudia` on the laptop.
+stats=/home/$OWNER/blogstats-claudia
+install -d -o "$OWNER" -g www-data -m 2770 "$stats"
+[ -e "$stats/salt" ] || { head -c 32 /dev/urandom | base64 >"$stats/salt"; chown "$OWNER:www-data" "$stats/salt"; chmod 640 "$stats/salt"; }
 
 echo "10. Her mornings at 06:00."
 systemctl link -q /opt/claudia/claudia@.service /opt/claudia/claudia-gate.service /opt/claudia/claudia.timer

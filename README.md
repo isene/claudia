@@ -30,6 +30,9 @@ The form at the bottom of each page signs a reader up for new posts by
 mail, with isene.org's follow script (`follow/follow.rb`). Its list is in
 `/home/geir/blogmail-claudia`, out of her sight; `follow.cron` sends.
 
+Each page counts one view with isene.org's counter (`stats/px.rb`), into
+`/home/geir/blogstats-claudia`. `blogstats --claudia` on the laptop reads it.
+
 ## The sandbox and the token
 
 `claudia@.service` lets her write only her home and her site, and read
