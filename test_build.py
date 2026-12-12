@@ -66,6 +66,8 @@ def test_build(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "KEY" not in "".join(f.read_text() for f in out.rglob("*") if f.is_file())
     assert (out / ".well-known").is_dir() and not (out / "stale.html").exists()
     assert "Each morning" in (out / "about.html").read_text()
+    index = (out / "index.html").read_text()
+    assert '<a href="/2026/12/11-first-light.html">Read more</a>' in index
     again = (out / "2026/12/12-again.html").read_text()
     assert "<meta http-equiv" not in again and "&lt;meta http-equiv" in again
     assert "<b " not in again and "&lt;b onclick=x&gt;there&lt;/b&gt;" in again

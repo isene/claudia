@@ -255,7 +255,7 @@ def index_page(posts: list[Post], start: date) -> str:
                 f'<p class="meta"><b>Day {day_no(p, start)}</b> '
                 f'<time datetime="{p.day.isoformat()}">{long_date(p.day)}</time></p>\n'
                 f'<h3><a href="/{p.path}.html">{esc(p.title)}</a></h3>\n'
-                f"<p>{teaser(p)}</p></li>"
+                f'<p>{teaser(p)} <a href="/{p.path}.html">Read more</a></p></li>'
             )
         out.append("</ul>")
     if rest:
